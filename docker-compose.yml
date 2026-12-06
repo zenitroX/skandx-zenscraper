@@ -1,0 +1,34 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg://zenscrape:${POSTGRES_PASSWORD:-zenscrape}@db:5432/zenscrape
+    volumes:
+      - appdata:/data
+    # Chromium needs more shared memory than Docker's 64MB default
+    shm_size: 1gb
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: zenscrape
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-zenscrape}
+      POSTGRES_DB: zenscrape
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zenscrape"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  appdata:
+  pgdata:

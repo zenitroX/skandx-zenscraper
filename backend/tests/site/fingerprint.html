@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Fingerprint</title></head>
+<body>
+  <p id="tz"></p><p id="langs"></p><p id="gpu"></p><p id="native"></p>
+  <script>
+    const gl = document.createElement('canvas').getContext('webgl');
+    const dbg = gl && gl.getExtension('WEBGL_debug_renderer_info');
+    document.getElementById('tz').textContent = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    document.getElementById('langs').textContent = navigator.languages.join(',');
+    document.getElementById('gpu').textContent = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'no webgl';
+    document.getElementById('native').textContent =
+      Function.prototype.toString.call(WebGLRenderingContext.prototype.getParameter);
+  </script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "name": "Baanknet Chennai single-notice test",
+  "url": "https://baanknet.com/property-detail/73240/19ef817efdf0b53d8472f7ecf797f6a19d8a81a2",
+  "list_selector": "a[href^='https://cdn.baanknet.com/Production/Application-Documents/Generic-Instance/Property/Documents/'][href$='.pdf' i]",
+  "fields": [
+    {
+      "name": "notice_url",
+      "selector": ":scope",
+      "attr": "href",
+      "scope": "item"
+    }
+  ],
+  "pagination": {
+    "type": "none"
+  },
+  "detail": {
+    "strategy": "bank_notice",
+    "link_field": "notice_url",
+    "fields": [],
+    "max_items": 1
+  },
+  "schedule_enabled": false,
+  "wait_for": "a[href^='https://cdn.baanknet.com/Production/Application-Documents/Generic-Instance/Property/Documents/'][href$='.pdf' i]"
+}

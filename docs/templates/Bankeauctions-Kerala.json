@@ -1,0 +1,185 @@
+{
+  "name": "SKANDX Bankeauctions Kerala",
+  "url": "https://www.bankeauctions.com/",
+  "list_selector": "tbody tr:has(td:nth-child(14))",
+  "wait_for": "tbody tr:has(td:nth-child(14)) td:nth-child(2)",
+  "schedule_enabled": false,
+  "pagination": {
+    "type": "next_button",
+    "next_selector": ".dataTables_paginate .next:not(.disabled)",
+    "max_pages": 2
+  },
+  "fields": [
+    {
+      "name": "auction_id",
+      "selector": "td:nth-child(2)",
+      "scope": "item",
+      "attr": "text",
+      "transform": "none"
+    },
+    {
+      "name": "location",
+      "selector": "td:nth-child(5)",
+      "scope": "item",
+      "attr": "text",
+      "transform": "none"
+    },
+    {
+      "name": "submission_date",
+      "selector": "td:nth-child(6)",
+      "scope": "item",
+      "attr": "text",
+      "transform": "none"
+    },
+    {
+      "name": "index_reserve_price",
+      "selector": "td:nth-child(7)",
+      "scope": "item",
+      "attr": "text",
+      "transform": "none"
+    },
+    {
+      "name": "index_emd",
+      "selector": "td:nth-child(8)",
+      "scope": "item",
+      "attr": "text",
+      "transform": "none"
+    },
+    {
+      "name": "source_property_id",
+      "selector": "td:nth-child(11)",
+      "scope": "item",
+      "attr": "text",
+      "transform": "none"
+    },
+    {
+      "name": "source_category",
+      "selector": "td:nth-child(13)",
+      "scope": "item",
+      "attr": "text",
+      "transform": "none"
+    },
+    {
+      "name": "source_subcategory",
+      "selector": "td:nth-child(14)",
+      "scope": "item",
+      "attr": "text",
+      "transform": "none"
+    }
+  ],
+  "detail": {
+    "strategy": "bankeauctions",
+    "link_field": "detail_target",
+    "max_items": 25,
+    "fields": [
+      {
+        "name": "detail_auction_id",
+        "selector": "xpath=//div[contains(concat(' ', normalize-space(@class), ' '), ' detl-left ') and normalize-space(.)=\"Event No. :\"]/following-sibling::div[1]",
+        "scope": "page",
+        "attr": "text",
+        "transform": "none"
+      },
+      {
+        "name": "bank_name",
+        "selector": "xpath=//div[contains(concat(' ', normalize-space(@class), ' '), ' detl-left ') and normalize-space(.)=\"Event Bank/Organisation Name :\"]/following-sibling::div[1]",
+        "scope": "page",
+        "attr": "text",
+        "transform": "none"
+      },
+      {
+        "name": "property_title",
+        "selector": "h1",
+        "scope": "page",
+        "attr": "text",
+        "transform": "none"
+      },
+      {
+        "name": "property_description",
+        "selector": "xpath=//div[contains(concat(' ', normalize-space(@class), ' '), ' detl-left ') and normalize-space(.)=\"Property Description :\"]/following-sibling::div[1]",
+        "scope": "page",
+        "attr": "text",
+        "transform": "none"
+      },
+      {
+        "name": "property_type",
+        "selector": "xpath=//div[contains(concat(' ', normalize-space(@class), ' '), ' detl-left ') and normalize-space(.)=\"Property Sub Category :\"]/following-sibling::div[1]",
+        "scope": "page",
+        "attr": "text",
+        "transform": "none"
+      },
+      {
+        "name": "reserve_price",
+        "selector": "xpath=//div[contains(concat(' ', normalize-space(@class), ' '), ' detl-left ') and normalize-space(.)=\"Reserve Price :\"]/following-sibling::div[1]",
+        "scope": "page",
+        "attr": "text",
+        "transform": "number"
+      },
+      {
+        "name": "emd",
+        "selector": "xpath=//div[contains(concat(' ', normalize-space(@class), ' '), ' detl-left ') and normalize-space(.)=\"EMD Amount :\"]/following-sibling::div[1]",
+        "scope": "page",
+        "attr": "text",
+        "transform": "number"
+      },
+      {
+        "name": "auction_date",
+        "selector": "xpath=//div[contains(concat(' ', normalize-space(@class), ' '), ' detl-left ') and normalize-space(.)=\"Auction Start Date and Time :\"]/following-sibling::div[1]",
+        "scope": "page",
+        "attr": "text",
+        "transform": "india_datetime"
+      },
+      {
+        "name": "source_listing_url",
+        "selector": "link[rel=\"canonical\"]",
+        "scope": "page",
+        "attr": "href",
+        "transform": "none"
+      },
+      {
+        "name": "source_pdf_url",
+        "selector": "a.b_download[href$=\".pdf\" i]",
+        "scope": "page",
+        "attr": "href",
+        "transform": "none"
+      },
+      {
+        "name": "auction_documents_url",
+        "selector": "a.b_download[href]",
+        "scope": "page",
+        "attr": "href",
+        "transform": "none"
+      }
+    ],
+    "bankeauctions_region": {
+      "filter_value": "13",
+      "expected_state": "Kerala",
+      "state_aliases": [
+        "Kerela"
+      ],
+      "districts": [
+        "Alappuzha",
+        "Alleppey",
+        "Ernakulam",
+        "Idukki",
+        "Kannur",
+        "Cannanore",
+        "Kasaragod",
+        "Kasargod",
+        "Kollam",
+        "Quilon",
+        "Kottayam",
+        "Kozhikode",
+        "Calicut",
+        "Malappuram",
+        "Palakkad",
+        "Palghat",
+        "Pathanamthitta",
+        "Thiruvananthapuram",
+        "Trivandrum",
+        "Thrissur",
+        "Trichur",
+        "Wayanad"
+      ]
+    }
+  }
+}

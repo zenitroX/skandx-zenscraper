@@ -1,0 +1,59 @@
+services:
+  # Once OpenMic is stopped in a week, you can enable Caddy to handle automatic HTTPS on ports 80/443:
+  # caddy:
+  #   image: caddy:2-alpine
+  #   restart: unless-stopped
+  #   ports:
+  #     - "80:80"
+  #     - "443:443"
+  #   volumes:
+  #     - ./Caddyfile:/etc/caddy/Caddyfile:ro
+  #     - caddy_data:/data
+  #     - caddy_config:/config
+  #     - /var/log/caddy:/var/log/caddy
+  #   depends_on:
+  #     - app
+
+  app:
+    # Use pre-built GHCR image, or builds locally if image not pulled
+    image: ghcr.io/${GITHUB_REPOSITORY_LOWER:-zenitrox/skandx-zenscraper}:latest
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${ZS_HOST_PORT:-8000}:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg://zenscrape:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD for production}@db:5432/zenscrape
+      ZS_SECRET_KEY: ${ZS_SECRET_KEY:?Set ZS_SECRET_KEY for production}
+      ZS_API_KEY: ${ZS_API_KEY:?Set ZS_API_KEY before starting production}
+      ZS_SUPERADMIN_PASSWORD: ${ZS_SUPERADMIN_PASSWORD:-}
+      ZS_ALLOW_LOCAL_URLS: 0
+      ZS_MAX_INTERACTIVE_PAGES: 1
+      ZS_MAX_BATCH_PAGES: 2
+      ZS_LOGIN_SESSION_IDLE_SECONDS: 300
+    volumes:
+      - appdata:/data
+    shm_size: 1gb
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: zenscrape
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD for production}
+      POSTGRES_DB: zenscrape
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zenscrape"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  appdata:
+  pgdata:
+  caddy_data:
+  caddy_config:

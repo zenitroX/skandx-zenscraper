@@ -1,0 +1,30 @@
+{
+  "name": "State Bank of India notices",
+  "url": "https://sbi.bank.in/web/sbi-in-the-news/auction-notices/sarfaesi-and-others",
+  "list_selector": "table td li.cont-text-li a[href*=\"/documents/39129/\"]:is([href*=\"sale+notice\" i], [href*=\"sale_notice\" i], [href*=\"sale%20notice\" i])",
+  "fields": [
+    {
+      "name": "notice_url",
+      "selector": ":scope",
+      "attr": "href",
+      "scope": "item"
+    },
+    {
+      "name": "notice_title",
+      "selector": ":scope",
+      "attr": "text",
+      "scope": "item"
+    }
+  ],
+  "pagination": {
+    "type": "none"
+  },
+  "detail": {
+    "strategy": "bank_notice",
+    "link_field": "notice_url",
+    "fields": [],
+    "max_items": 10
+  },
+  "schedule_enabled": false,
+  "wait_for": "table td li.cont-text-li a[href*=\"/documents/39129/\"]:is([href*=\"sale+notice\" i], [href*=\"sale_notice\" i], [href*=\"sale%20notice\" i])"
+}

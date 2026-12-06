@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>JS catalog</title></head>
+<body>
+  <!-- Pages change with JavaScript, without new page loads (like many shops) -->
+  <ul id="list"></ul>
+  <button class="next" type="button">Next ›</button>
+  <script>
+    let page = 1;
+    const render = () => {
+      const list = document.getElementById('list');
+      list.innerHTML = '';
+      for (let i = 1; i <= 2; i++) {
+        const li = document.createElement('li');
+        li.className = 'row';
+        li.textContent = `Page ${page} item ${i}`;
+        list.append(li);
+      }
+      document.querySelector('.next').disabled = page === 3;
+    };
+    document.querySelector('.next').addEventListener('click', () => {
+      setTimeout(() => { page += 1; render(); }, 200);
+    });
+    render();
+  </script>
+</body>
+</html>
