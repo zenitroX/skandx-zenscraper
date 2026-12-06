@@ -1,0 +1,22 @@
+# SKANDX Scraper & OCR Ingestion Dependencies
+python-dotenv>=1.0.1
+pydantic>=2.10.0
+pydantic-settings>=2.7.0
+supabase>=2.11.0
+httpx>=0.28.0
+tenacity>=9.0.0
+rich>=13.9.0
+
+# Open-Source PDF & OCR
+pymupdf>=1.25.0
+pdfplumber>=0.11.0
+rapidocr-onnxruntime>=1.4.0
+pillow>=10.0.0
+dateparser>=1.2.0
+
+# Web Scraping Engine
+playwright>=1.49.0
+
+# Testing
+pytest>=8.0.0
+pytest-asyncio>=0.23.0
