@@ -1,0 +1,32 @@
+[
+  {
+    "key": "canara",
+    "bank_name": "Canara Bank",
+    "url": "https://www.canarabank.bank.in",
+    "link_pattern": "(?:sarfaesi|auction|sale[-_]?notice|possession).*\\.pdf$"
+  },
+  {
+    "key": "iob",
+    "bank_name": "Indian Overseas Bank",
+    "url": "https://www.iob.bank.in/TenderDetails.aspx?Tendertype=E_Auction",
+    "link_pattern": "(?:eauction|e-auction|auction|sarfaesi|sale|notice).*\\.pdf$"
+  },
+  {
+    "key": "sbi",
+    "bank_name": "State Bank of India",
+    "url": "https://sbi.bank.in/web/sbi-in-the-news/auction-notices/sarfaesi-and-others",
+    "link_pattern": "(?:sarfaesi|auction|sale[-_]?notice|possession).*\\.pdf$"
+  },
+  {
+    "key": "c1",
+    "bank_name": "C1 India",
+    "url": "https://www.bankeauctions.com",
+    "link_pattern": "(?:sarfaesi|auction|sale[-_]?notice|possession).*\\.pdf$"
+  },
+  {
+    "key": "eauctionsindia",
+    "bank_name": "eAuctionsIndia",
+    "url": "https://www.eauctionsindia.com",
+    "link_pattern": "(?:sarfaesi|auction|sale[-_]?notice|possession).*\\.pdf$"
+  }
+]
