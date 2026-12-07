@@ -6,7 +6,7 @@ RUN pip install --no-cache-dir -r requirements-workflow.txt
 COPY config ./config
 COPY database ./database
 COPY models ./models
-COPY workflow_bridge.py direct_worker.py ./
+COPY workflow_bridge.py direct_worker.py staff_candidates.py ./
 RUN useradd --create-home worker
 USER worker
 CMD ["python", "direct_worker.py"]

@@ -7,6 +7,7 @@ import time
 
 from database.supabase_client import AuctionDatabaseClient
 from workflow_bridge import ScraperAPI, import_export
+from staff_candidates import stage_export
 
 logger = logging.getLogger(__name__)
 
@@ -59,7 +60,10 @@ def process_job(database, api, job):
                 save()
             try:
                 rows = api.wait(run_id)
-                results[portal] = import_export(database, portal, run_id, rows)
+                if os.getenv("SKANDX_STAFF_CANDIDATES_ENABLED", "false").lower() == "true":
+                    results[portal] = stage_export(database.client, job, run_id, rows)
+                else:
+                    results[portal] = import_export(database, portal, run_id, rows)
             except (OSError, ValueError, RuntimeError) as error:
                 results[portal] = {"status": "failed", "zenscrape_run_id": run_id, "error": str(error)}
             save()
