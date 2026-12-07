@@ -124,7 +124,7 @@ def direct_draft(row):
 
     if not isinstance(row, dict):
         raise ValueError("The export row is not an object.")
-    reference = value("patta_or_door_no", "asset_reference", "source_property_id", "property_id")
+    reference = value("patta_or_door_no", "asset_reference", "source_property_id", "property_id", "auction_id")
     surveys = row.get("survey_numbers") or []
     date = value("auction_date", "auction_datetime")
     if date:
