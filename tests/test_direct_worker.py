@@ -19,10 +19,10 @@ def test_worker_starts_or_resumes_without_duplicate_launch(
         wait=lambda run: polled.append(run) or [],
     )
     database = SimpleNamespace(client=None)
-    job = {"id": "fixture", "portal": "c1", "source_results": {"c1": checkpoint}}
+    job = {"id": "fixture", "portal": "c1", "zenscrape_template_id": 5, "source_results": {"c1": checkpoint}}
     monkeypatch.setattr(direct_worker, "update_run", lambda _client, _job, fields: saved.append(fields))
 
-    direct_worker.process_job(database, api, job, {"c1": 5})
+    direct_worker.process_job(database, api, job)
 
     assert launched == starts
     assert polled == waits

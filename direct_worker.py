@@ -1,13 +1,12 @@
 """Consume the Skandx queue and import results from an existing Zenscrape API."""
 
 from datetime import datetime, timezone
-import json
 import logging
 import os
 import time
 
 from database.supabase_client import AuctionDatabaseClient
-from workflow_bridge import ScraperAPI, import_export, selected_templates
+from workflow_bridge import ScraperAPI, import_export
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +21,7 @@ def update_run(client, job, fields):
         raise RuntimeError("The scrape worker lost its lease.")
 
 
-def process_job(database, api, job, mapping):
+def process_job(database, api, job):
     results = dict(job.get("source_results") or {})
     summary = None
 
@@ -34,7 +33,11 @@ def process_job(database, api, job, mapping):
         })
 
     try:
-        for portal, template_id in selected_templates(job["portal"], mapping):
+        selected = job.get("zenscrape_template_id")
+        if type(selected) is not int or selected < 1:
+            raise ValueError("Choose a Zenscrape template and queue a new run.")
+        templates = [(job["portal"], selected)]
+        for portal, template_id in templates:
             previous = results.get(portal, {})
             if previous.get("status") in ("completed", "failed"):
                 continue
@@ -77,10 +80,6 @@ def main():
     if not database.client:
         raise ValueError("Configure the worker's Supabase credentials.")
     origin, key = os.environ["ZENSCRAPE_URL"], os.environ["ZENSCRAPE_API_KEY"]
-    mapping = json.loads(os.environ["SKANDX_ZENSCRAPE_TEMPLATES"])
-    if not isinstance(mapping, dict) or not mapping:
-        raise ValueError("Configure at least one verified Zenscrape template.")
-    selected_templates(next(iter(mapping)), mapping)
     ScraperAPI(origin, key)  # Validate the origin before claiming work.
     run_schedule = os.getenv("SKANDX_DIRECT_SCHEDULE_ENABLED", "false").lower() == "true"
 
@@ -88,7 +87,7 @@ def main():
         try:
             jobs = database.client.rpc("claim_direct_scrape_run", {"run_schedule": run_schedule}).execute().data
             if jobs:
-                process_job(database, ScraperAPI(origin, key), jobs[0], mapping)
+                process_job(database, ScraperAPI(origin, key), jobs[0])
                 continue
         except Exception as error:
             logger.warning("Direct scrape worker attempt failed (%s)", type(error).__name__)
