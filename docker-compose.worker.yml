@@ -1,0 +1,13 @@
+services:
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    restart: unless-stopped
+    environment:
+      SUPABASE_URL: ${SUPABASE_URL:?Set the Skandx Supabase URL}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:?Set the Skandx service role key}
+      ZENSCRAPE_URL: ${ZENSCRAPE_URL:?Set the existing Zenscrape HTTPS origin}
+      ZENSCRAPE_API_KEY: ${ZENSCRAPE_API_KEY:?Set the Zenscrape API key}
+      SKANDX_ZENSCRAPE_TEMPLATES: ${SKANDX_ZENSCRAPE_TEMPLATES:?Set the portal-to-template mapping}
+      SKANDX_DIRECT_SCHEDULE_ENABLED: ${SKANDX_DIRECT_SCHEDULE_ENABLED:-false}

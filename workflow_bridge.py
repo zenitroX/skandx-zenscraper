@@ -52,7 +52,7 @@ class ScraperAPI:
             raise ValueError("The Zenscrape API response is too large.")
         return json.loads(payload)
 
-    def run(self, template_id):
+    def start(self, template_id):
         if time.monotonic() >= self.deadline:
             raise TimeoutError("The scraper workflow reached its time limit.")
         template = self.request(f"/api/templates/{template_id}")
@@ -62,17 +62,24 @@ class ScraperAPI:
         run_id = run.get("id")
         if type(run_id) is not int or run_id < 1:
             raise ValueError("Zenscrape did not return a valid run ID.")
+        return run_id
+
+    def wait(self, run_id):
         while time.monotonic() < self.deadline:
             status = self.request(f"/api/runs/{run_id}").get("status")
             if status == "done":
                 rows = self.request(f"/api/runs/{run_id}/export?format=json")
                 if not isinstance(rows, list):
                     raise ValueError("Zenscrape returned an invalid export.")
-                return run_id, rows
+                return rows
             if status not in ("pending", "running"):
                 raise RuntimeError(f"Zenscrape run {run_id} did not complete.")
             time.sleep(4)
         raise TimeoutError(f"Zenscrape run {run_id} exceeded the workflow time limit.")
+
+    def run(self, template_id):
+        run_id = self.start(template_id)
+        return run_id, self.wait(run_id)
 
 
 def selected_templates(portal, config):
@@ -158,6 +165,10 @@ def direct_draft(row):
 
 def collect_source(api, database, portal, template_id):
     run_id, rows = api.run(template_id)
+    return import_export(database, portal, run_id, rows)
+
+
+def import_export(database, portal, run_id, rows):
     written = skipped = incomplete = write_failures = 0
     for row in rows:
         try:
