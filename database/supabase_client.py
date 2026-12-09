@@ -138,6 +138,85 @@ def prepare_auction_record(
     return record
 
 
+# Columns the scraper owns outright: they describe where and when the source was
+# last seen, never what an admin decided. Always refreshed on re-scrape.
+SCRAPER_OWNED_COLUMNS = ("content_sha256", "notice_pdf_url")
+
+# Columns that are set once on insert and never changed by the scraper afterwards
+# (identity, workflow state, and anything an admin or staff member curates).
+NEVER_UPDATED_COLUMNS = frozenset({
+    "id",
+    "asset_fingerprint",
+    "auction_event_hash",
+    "slug",
+    "review_status",
+    "publication_status",
+    "review_notes",
+    "verification_dimensions",
+    "risk_disclosures",
+    "property_title",
+    "raw_extracted_json",
+    "created_at",
+})
+
+# The scraper's own insert state. A row in any other state has been touched by a person.
+UNREVIEWED_REVIEW_STATUS = ReviewStatus.NEEDS_MANUAL_REVIEW.value
+UNREVIEWED_PUBLICATION_STATUS = "PENDING_ADMIN_APPROVAL"
+
+# Placeholder values the scraper itself writes when a field could not be extracted.
+_PLACEHOLDER_STRINGS = {"unknown"}
+
+
+def _is_blank(value: Any) -> bool:
+    if value is None:
+        return True
+    if isinstance(value, str):
+        return not value.strip() or value.strip().lower() in _PLACEHOLDER_STRINGS
+    if isinstance(value, (list, dict)):
+        return len(value) == 0
+    return False
+
+
+def is_row_unreviewed(existing_row: Dict[str, Any]) -> bool:
+    """True if a row is still exactly as the scraper inserted it, workflow-wise."""
+    return (
+        (existing_row.get("review_status") or UNREVIEWED_REVIEW_STATUS) == UNREVIEWED_REVIEW_STATUS
+        and (existing_row.get("publication_status") or UNREVIEWED_PUBLICATION_STATUS)
+        == UNREVIEWED_PUBLICATION_STATUS
+    )
+
+
+def build_existing_row_patch(existing_row: Dict[str, Any], record: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Build the column patch for re-scraping an auction event that is already stored.
+
+    - Scraper-owned provenance columns (content hash, stored notice URL) are refreshed,
+      and last_source_confirmed_at is stamped.
+    - While the row is still unreviewed, extracted columns that are blank in the
+      database are backfilled. Non-blank values are never replaced.
+    - Once an admin or staff member has moved the row out of its initial review state,
+      only provenance columns change.
+    - Workflow, verification, admin media (raw_extracted_json) and identity columns
+      are never written.
+    """
+    patch: Dict[str, Any] = {
+        "last_source_confirmed_at": datetime.now(timezone.utc).isoformat(),
+    }
+    for col in SCRAPER_OWNED_COLUMNS:
+        if record.get(col):
+            patch[col] = record[col]
+
+    if not is_row_unreviewed(existing_row):
+        return patch
+
+    for col, value in record.items():
+        if col in NEVER_UPDATED_COLUMNS or col in patch or _is_blank(value):
+            continue
+        if _is_blank(existing_row.get(col)):
+            patch[col] = value
+    return patch
+
+
 class AuctionDatabaseClient:
     """Supabase client wrapper handling queries, price-drop checks, and upserts."""
 
@@ -337,7 +416,11 @@ class AuctionDatabaseClient:
         insert_only: bool = False,
     ) -> Optional[Dict[str, Any]]:
         """
-        Calculate price drops from prior auctions, format record, and upsert into Supabase.
+        Calculate price drops from prior auctions, format record, and write it to Supabase.
+
+        New auction events are inserted in full. Existing events are only patched
+        (see build_existing_row_patch), so admin edits, verification work, media and
+        workflow status survive re-scrapes.
         """
         asset_fp = generate_asset_fingerprint(
             property_data.bank_name,
@@ -384,28 +467,36 @@ class AuctionDatabaseClient:
 
             existing = (
                 self.client.table("auction_properties")
-                .select("review_status, publication_status")
+                .select("*")
                 .eq("auction_event_hash", record["auction_event_hash"])
                 .limit(1)
                 .execute()
             )
             if existing.data:
                 existing_row = existing.data[0]
-                if existing_row.get("review_status"):
-                    record["review_status"] = existing_row["review_status"]
-                else:
-                    record.pop("review_status", None)
-                if existing_row.get("publication_status"):
-                    record["publication_status"] = existing_row["publication_status"]
-                else:
-                    record.pop("publication_status", None)
+                patch = build_existing_row_patch(existing_row, record)
+                res = (
+                    self.client.table("auction_properties")
+                    .update(patch)
+                    .eq("auction_event_hash", record["auction_event_hash"])
+                    .execute()
+                )
+                logger.info(
+                    "Refreshed existing auction event %s (%d column(s) updated)",
+                    record["auction_event_hash"][:12],
+                    len(patch),
+                )
+                merged = {**existing_row, **patch}
+                return res.data[0] if (res.data and len(res.data) > 0) else merged
 
+            # New event: insert, but never overwrite a row that appeared concurrently.
+            record["last_source_confirmed_at"] = datetime.now(timezone.utc).isoformat()
             res = (
                 self.client.table("auction_properties")
-                .upsert(record, on_conflict="auction_event_hash")
+                .upsert(record, on_conflict="auction_event_hash", ignore_duplicates=True)
                 .execute()
             )
-            logger.info("Successfully upserted auction event %s", record["auction_event_hash"][:12])
+            logger.info("Inserted new auction event %s", record["auction_event_hash"][:12])
             return res.data[0] if (res.data and len(res.data) > 0) else record
         except Exception as e:
             logger.error("Failed to upsert auction event %s: %s", record["auction_event_hash"], e)
