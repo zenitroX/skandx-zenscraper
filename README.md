@@ -5,7 +5,7 @@ Standalone Python + Playwright + open-source PDF/OCR ingestion service that craw
 ## Features
 - **Portals:** Baanknet (`baanknet_scraper.py`), SBI / Canara / IOB / C1 India (`bank_notice_crawler.py`)
 - **PDF & OCR:** PyMuPDF (`pymupdf`), `pdfplumber`, and `rapidocr-onnxruntime` (`ocr_pipeline/`)
-- **Deduplication & Sync:** SHA-256 document/media deduplication and `auction_event_hash` conflict-safe upserts (`database/supabase_client.py`)
+- **Deduplication & Sync:** SHA-256 document/media deduplication and `auction_event_hash` conflict-safe upserts (`database/supabase_client.py`). Re-scraping an existing event only refreshes provenance (`content_sha256`, `notice_pdf_url`, `last_source_confirmed_at`) and, while the row is still in its initial review state, backfills blank columns; admin edits, media in `raw_extracted_json`, verification and status are never overwritten
 - **Scheduling:** Runs via GitHub Actions (`.github/workflows/scrape.yml`) or CLI (`main.py`)
 
 ## Local Setup & Usage
