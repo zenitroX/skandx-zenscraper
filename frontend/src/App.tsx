@@ -82,7 +82,7 @@ export default function App() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--bg)' }}>
         <div style={{ textAlign: 'center' }}>
           <div className="brand" style={{ fontSize: '28px', color: 'var(--text)', marginBottom: '8px' }}>
-            Zen<span style={{ color: '#2563eb' }}>scrape</span>
+            Zen<span style={{ color: 'var(--amber)' }}>scrape</span>
           </div>
           <p style={{ color: 'var(--muted)', fontSize: '14px' }}>Verifying authentication...</p>
         </div>
@@ -99,7 +99,7 @@ export default function App() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
+          background: 'linear-gradient(135deg, #0d2d49 0%, #165a8c 60%, #1a6699 100%)',
           padding: '20px',
         }}
       >
@@ -115,8 +115,8 @@ export default function App() {
           }}
         >
           <div style={{ textAlign: 'center', marginBottom: '28px' }}>
-            <div style={{ fontSize: '32px', fontWeight: 800, letterSpacing: '-0.02em', color: '#111827' }}>
-              Zen<span style={{ color: '#2563eb' }}>scrape</span>
+            <div style={{ fontFamily: 'var(--serif)', fontSize: '34px', fontWeight: 600, letterSpacing: '-0.01em', color: 'var(--navy)' }}>
+              Zen<span style={{ color: 'var(--amber)' }}>scrape</span>
             </div>
             <p style={{ color: 'var(--muted)', fontSize: '13px', margin: '6px 0 0' }}>
               Sign in to access your web scraping control panel
@@ -126,9 +126,9 @@ export default function App() {
           {loginError && (
             <div
               style={{
-                background: '#fef2f2',
+                background: 'var(--danger-soft)',
                 border: '1px solid #fecaca',
-                color: '#dc2626',
+                color: 'var(--danger)',
                 padding: '10px 14px',
                 borderRadius: '6px',
                 fontSize: '13px',
@@ -241,22 +241,22 @@ export default function App() {
               alignItems: 'center',
               gap: '10px',
               marginLeft: '12px',
-              borderLeft: '1px solid #374151',
+              borderLeft: '1px solid rgba(255, 255, 255, 0.22)',
               paddingLeft: '12px',
             }}
           >
-            <span style={{ fontSize: '12px', background: '#1e3a8a', color: '#bfdbfe', padding: '2px 8px', borderRadius: '12px', fontWeight: 600 }}>
+            <span style={{ fontSize: '12px', background: 'var(--amber)', color: '#1a263b', padding: '2px 9px', borderRadius: '999px', fontWeight: 700 }}>
               {currentUser.role.toUpperCase()}
             </span>
-            <span style={{ fontSize: '13px', color: '#f3f4f6', fontWeight: 500 }}>
+            <span style={{ fontSize: '13px', color: '#ffffff', fontWeight: 500 }}>
               {currentUser.username}
             </span>
             <button
               className="btn small"
               style={{
                 background: 'transparent',
-                border: '1px solid #4b5563',
-                color: '#d1d5db',
+                border: '1px solid rgba(255, 255, 255, 0.28)',
+                color: '#ffffff',
                 padding: '3px 8px',
                 cursor: 'pointer',
               }}
