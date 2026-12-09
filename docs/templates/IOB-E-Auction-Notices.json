@@ -1,0 +1,23 @@
+{
+  "name": "Indian Overseas Bank e-auction notices",
+  "url": "https://www.iob.bank.in/en/e-auctions",
+  "list_selector": "table a[href*='tender_details']",
+  "fields": [
+    {
+      "name": "notice_url",
+      "selector": ":scope",
+      "attr": "href"
+    }
+  ],
+  "pagination": {
+    "type": "none"
+  },
+  "detail": {
+    "strategy": "bank_notice",
+    "link_field": "notice_url",
+    "notice_detail_selector": "table a[href*='/documents/'][href*='.pdf' i]",
+    "fields": [],
+    "max_items": 5
+  },
+  "schedule_enabled": false
+}

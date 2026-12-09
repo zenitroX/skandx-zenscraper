@@ -4,3 +4,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 tmp_notices/
+backend/data/
+frontend/dist/
+node_modules/
+*.tsbuildinfo

@@ -18,6 +18,7 @@ on:
           - iob
           - sbi
           - c1
+          - eauctionsindia
       run_id:
         description: 'Pre-created scrape_runs ID from Admin API (optional)'
         required: false
@@ -39,13 +40,9 @@ permissions:
 jobs:
   scrape-auctions:
     name: Run Auction Scraper & OCR Pipeline
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-
-    env:
-      PYTHONPATH: "."
-      PLAYWRIGHT_HEADLESS: "true"
-      SCRAPE_STATE: ${{ vars.SCRAPE_STATE || 'Tamil Nadu' }}
 
     steps:
       - name: Checkout repository
@@ -56,29 +53,25 @@ jobs:
         with:
           python-version: '3.12'
           cache: 'pip'
-          cache-dependency-path: requirements.txt
+          cache-dependency-path: requirements-workflow.txt
 
-      - name: Install Python dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-
-      - name: Install Playwright Chromium headless dependencies
-        run: |
-          playwright install chromium --with-deps
+      - name: Install compatibility workflow dependencies
+        run: pip install -r requirements-workflow.txt
 
       - name: Execute ingestion job
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          ZENSCRAPE_URL: ${{ vars.ZENSCRAPE_URL }}
+          ZENSCRAPE_API_KEY: ${{ secrets.ZENSCRAPE_API_KEY }}
+          SKANDX_ZENSCRAPE_TEMPLATES: ${{ vars.SKANDX_ZENSCRAPE_TEMPLATES }}
           INPUT_PORTAL: ${{ inputs.portal || 'all' }}
           INPUT_TRIGGER_SOURCE: ${{ inputs.trigger_source || (github.event_name == 'schedule' && 'schedule' || 'workflow_dispatch') }}
           INPUT_RUN_ID: ${{ inputs.run_id }}
           GH_RUN_ID: ${{ github.run_id }}
         run: |
           ARGS=(
-            --mode scrape
             --portal "$INPUT_PORTAL"
             --trigger-source "$INPUT_TRIGGER_SOURCE"
             --github-run-id "$GH_RUN_ID"
@@ -86,4 +79,4 @@ jobs:
           if [ -n "$INPUT_RUN_ID" ]; then
             ARGS+=(--run-id "$INPUT_RUN_ID")
           fi
-          python main.py "${ARGS[@]}"
+          python workflow_bridge.py "${ARGS[@]}"

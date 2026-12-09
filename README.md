@@ -1,37 +1,28 @@
-# SKANDX Scraper & OCR Pipeline (`scraper/`)
+# Skandx Zenscraper
 
-Standalone Python + Playwright + open-source PDF/OCR ingestion service that crawls bank & SARFAESI auction portals, extracts structured property details, deduplicates media/documents, and upserts records into Supabase.
+Zenscrape 2.0 is the scraper engine for this repo. It provides a visual template
+editor, saved login sessions, proxy configuration, bank notice OCR, run history,
+and JSON or CSV exports.
 
-## Features
-- **Portals:** Baanknet (`baanknet_scraper.py`), SBI / Canara / IOB / C1 India (`bank_notice_crawler.py`)
-- **PDF & OCR:** PyMuPDF (`pymupdf`), `pdfplumber`, and `rapidocr-onnxruntime` (`ocr_pipeline/`)
-- **Deduplication & Sync:** SHA-256 document/media deduplication and `auction_event_hash` conflict-safe upserts (`database/supabase_client.py`). Re-scraping an existing event only refreshes provenance (`content_sha256`, `notice_pdf_url`, `last_source_confirmed_at`) and, while the row is still in its initial review state, backfills blank columns; admin edits, media in `raw_extracted_json`, verification and status are never overwritten
-- **Scheduling:** Runs via GitHub Actions (`.github/workflows/scrape.yml`) or CLI (`main.py`)
+The current Skandx backend can still dispatch `.github/workflows/scrape.yml` with
+`portal`, `run_id`, and `trigger_source`. The workflow runs the assigned Zenscrape
+template through the API, records progress in the existing Supabase `scrape_runs`
+row, and inserts eligible results as pending drafts. On a repeated event it
+preserves the existing row, including staff edits and publication status.
 
-## Local Setup & Usage
-```bash
-pip install -r requirements.txt
-playwright install chromium --with-deps
+## Run and verify
 
-# Run scheduled/manual scrape
-python main.py --mode scrape --portal all
-```
+- Start the panel and API locally with `docker compose up --build`. Access the app
+  on port 8000.
+- Run the workflow tests with `python -m pytest tests` from the repository root.
+  Install `requirements-workflow.txt` and pytest first.
+- Run the app tests from `backend/` after installing its requirements and
+  Playwright Chromium. Build the panel with `npm ci` and `npm run build` in
+  `frontend/`.
+- Production Compose is pinned to a loopback port for use behind HTTPS. Set
+  `POSTGRES_PASSWORD`, `ZS_SECRET_KEY`, and `ZS_API_KEY` from
+  `.env.production.example`. Keep the app data and PostgreSQL volumes between
+  releases.
 
-## Tests
-```bash
-pytest tests/test_pipeline.py -v
-```
-
-## Environment Variables
-Create `scraper/.env` from `.env.example`:
-- `SUPABASE_URL` — Supabase project URL
-- `SUPABASE_SERVICE_ROLE_KEY` (or `SUPABASE_KEY`) — Service-role key for writing `auction_properties` and `scrape_runs`
-- `SCRAPE_STATE` — Target state filter (defaults to `Tamil Nadu`)
-
-## Structure
-- `main.py` — CLI & workflow entrypoint
-- `scrapers/` — Portal crawlers (`baanknet_scraper.py`, `bank_notice_crawler.py`, `base_scraper.py`)
-- `ocr_pipeline/` — Document routing, image compression, and text/regex extraction
-- `models/` — Pydantic schemas & Indian unit/currency parsers (`auction_schema.py`)
-- `database/` — Fingerprinting & Supabase client (`fingerprint.py`, `supabase_client.py`)
-- `.github/workflows/scrape.yml` — Standalone GitHub Actions cron/dispatch workflow
+See the [replacement and release plan](docs/REPLACEMENT_PLAN.md) for the
+compatibility workflow settings, cutover checks, and rollback procedure.

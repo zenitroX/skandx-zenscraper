@@ -412,7 +412,9 @@ class AuctionDatabaseClient:
         content_sha256: Optional[str] = None,
         notice_pdf_url: Optional[str] = None,
         image_urls: Optional[List[str]] = None,
-    ) -> Dict[str, Any]:
+        *,
+        insert_only: bool = False,
+    ) -> Optional[Dict[str, Any]]:
         """
         Calculate price drops from prior auctions, format record, and write it to Supabase.
 
@@ -455,6 +457,14 @@ class AuctionDatabaseClient:
             return record
 
         try:
+            if insert_only:
+                res = (
+                    self.client.table("auction_properties")
+                    .upsert(record, on_conflict="auction_event_hash", ignore_duplicates=True)
+                    .execute()
+                )
+                return res.data[0] if res.data else None
+
             existing = (
                 self.client.table("auction_properties")
                 .select("*")

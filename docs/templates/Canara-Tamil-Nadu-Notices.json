@@ -1,0 +1,29 @@
+{
+  "name": "Canara Bank Tamil Nadu auction notices",
+  "url": "https://www.canarabank.bank.in/pages/tamil-nadu",
+  "list_selector": "section[id*='INSTANCE_woyh'] a[onclick*='/documents/']:has(img[alt='pdf icon'])",
+  "fields": [
+    {
+      "name": "notice_url",
+      "selector": ":scope",
+      "attr": "onclick",
+      "transform": "regex",
+      "pattern": "window\\.open\\('(https://www\\.canarabank\\.bank\\.in/documents/[^']+)'"
+    },
+    {
+      "name": "notice_title",
+      "selector": ":scope",
+      "attr": "title"
+    }
+  ],
+  "pagination": {
+    "type": "none"
+  },
+  "detail": {
+    "strategy": "bank_notice",
+    "link_field": "notice_url",
+    "fields": [],
+    "max_items": 5
+  },
+  "schedule_enabled": false
+}

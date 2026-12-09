@@ -1,0 +1,19 @@
+# Caddy configuration for Zenscrape 2.0
+# Replace with your domain name (e.g. zenscrape.yourdomain.com or zenscrape.duckdns.org)
+# Or use :80 for direct HTTP testing
+{$SITE_ADDRESS:scraper.yourdomain.com} {
+    encode zstd gzip
+
+    # Log incoming traffic with automatic file rotation for Fail2ban inspection
+    log {
+        output file /var/log/caddy/access.log {
+            roll_size 10mb
+            roll_keep 5
+            roll_keep_for 720h
+        }
+        format console
+    }
+
+    # Proxy all traffic and WebSockets directly to the FastAPI app
+    reverse_proxy app:8000
+}

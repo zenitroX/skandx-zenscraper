@@ -1,0 +1,10 @@
+fastapi==0.162.0
+uvicorn[standard]==0.54.0
+SQLAlchemy==2.1.6
+pydantic==2.14.1
+playwright==1.64.1
+psycopg[binary]==3.3.6
+cryptography==50.0.2
+PyMuPDF>=1.25
+pytesseract>=0.3.13,<0.4
+Pillow>=11,<13

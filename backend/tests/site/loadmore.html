@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Load more</title></head>
+<body>
+  <!-- 3 items at a time; the button disappears after 9 -->
+  <ul id="list"></ul>
+  <button id="more" type="button">Load more</button>
+  <script>
+    let count = 0;
+    const more = () => {
+      for (let i = 0; i < 3; i++) {
+        count += 1;
+        const li = document.createElement('li');
+        li.className = 'entry';
+        li.textContent = `Entry ${count}`;
+        document.getElementById('list').append(li);
+      }
+      if (count >= 9) document.getElementById('more').remove();
+    };
+    document.getElementById('more').addEventListener('click', () => setTimeout(more, 200));
+    more();
+  </script>
+</body>
+</html>

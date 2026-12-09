@@ -1,0 +1,25 @@
+{
+  "name": "Baanknet Tamil Nadu notice pilot",
+  "url": "https://baanknet.com/property-listing?state=31",
+  "list_selector": "a[href^='https://cdn.baanknet.com/Production/Application-Documents/Generic-Instance/Property/Documents/'][href$='.pdf' i]",
+  "fields": [
+    {
+      "name": "notice_url",
+      "selector": ":scope",
+      "attr": "href",
+      "scope": "item"
+    }
+  ],
+  "pagination": {
+    "type": "infinite_scroll",
+    "max_pages": 1
+  },
+  "detail": {
+    "strategy": "bank_notice",
+    "baanknet_catalog": true,
+    "link_field": "notice_url",
+    "fields": [],
+    "max_items": 5
+  },
+  "schedule_enabled": false
+}
