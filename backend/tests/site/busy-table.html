@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Busy table</title></head>
+<body>
+  <!-- Like DataTables: clicks on Next are ignored while the table is still loading. -->
+  <table><tbody id="rows"></tbody></table>
+  <a class="next" role="button">Next</a>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const busyMs = Number(params.get('busy') || 1500);
+    const slowMs = Number(params.get('slow') || 0);
+    let page = 1, busy = true, clicks = 0;
+    const render = () => {
+      document.getElementById('rows').innerHTML = [1, 2]
+        .map((i) => `<tr class="row"><td>Page ${page} item ${i}</td></tr>`).join('');
+      document.querySelector('.next').className = page === 4 ? 'next disabled' : 'next';
+    };
+    document.querySelector('.next').addEventListener('click', () => {
+      clicks += 1;
+      document.body.dataset.clicks = clicks;
+      if (busy) return;                        // still loading: the click does nothing
+      busy = true;
+      setTimeout(() => { page += 1; render(); busy = false; }, 200 + slowMs);
+    });
+    render();
+    setTimeout(() => { busy = false; }, busyMs); // first load finishes late
+  </script>
+</body>
+</html>

@@ -207,3 +207,51 @@ def test_wait_for_missing_element_warns(client, site_url):
     )
     assert body["rows"] == [{"title": "Test Shop"}]
     assert any("did not appear" in w for w in body["warnings"])
+
+
+# ---------- Next buttons on tables that are still loading ----------
+
+BUSY_FIELDS = [{"name": "name", "selector": "td"}]
+
+
+def test_next_button_retries_while_the_table_is_still_loading(client, site_url, monkeypatch):
+    # The first click lands while the table ignores clicks; the retry moves on.
+    # (Test runs stop at two pages, which is the step that failed on Bankeauctions.)
+    monkeypatch.setattr("app.extractor.NEXT_PAGE_TIMEOUT_MS", 2000)
+    body = _test(
+        client,
+        url=f"{site_url}/busy-table.html?busy=1500",
+        list_selector="tr.row",
+        fields=BUSY_FIELDS,
+        pagination={"type": "next_button", "next_selector": ".next:not(.disabled)", "max_pages": 2},
+    )
+    assert [r["name"] for r in body["rows"]] == [f"Page {p} item {i}" for p in (1, 2) for i in (1, 2)], body["warnings"]
+    assert not any("Could not open page" in w for w in body["warnings"])
+
+
+def test_slow_next_page_is_not_advanced_twice(client, site_url, monkeypatch):
+    # The page answers after the first wait ran out: the retry must not click again and skip a page.
+    monkeypatch.setattr("app.extractor.NEXT_PAGE_TIMEOUT_MS", 600)
+    body = _test(
+        client,
+        url=f"{site_url}/busy-table.html?busy=0&slow=900",
+        list_selector="tr.row",
+        fields=BUSY_FIELDS,
+        pagination={"type": "next_button", "next_selector": ".next:not(.disabled)", "max_pages": 2},
+    )
+    # Page 2, not page 3: the late answer to the first click counts, with no second click.
+    assert [r["name"] for r in body["rows"]] == [f"Page {p} item {i}" for p in (1, 2) for i in (1, 2)]
+
+
+def test_next_button_that_never_responds_is_reported(client, site_url, monkeypatch):
+    monkeypatch.setattr("app.extractor.NEXT_PAGE_TIMEOUT_MS", 300)
+    monkeypatch.setattr("app.extractor.NEXT_PAGE_ATTEMPTS", 2)
+    res = client.post("/api/templates/test", json={
+        "url": f"{site_url}/busy-table.html?busy=600000",
+        "list_selector": "tr.row",
+        "fields": BUSY_FIELDS,
+        "pagination": {"type": "next_button", "next_selector": ".next:not(.disabled)", "max_pages": 2},
+    })
+    body = res.json()
+    assert [r["name"] for r in body["rows"]] == ["Page 1 item 1", "Page 1 item 2"]
+    assert "Could not open page 2; the site did not respond to Next" in body["warnings"]

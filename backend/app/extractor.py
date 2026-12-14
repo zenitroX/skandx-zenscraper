@@ -74,6 +74,11 @@ _EXTRACT_JS = """
 """
 
 # A cheap fingerprint of the list, to tell whether clicking "Next" changed anything
+# "Next" buttons that load the page with JavaScript: tries, wait per try, and settle time first
+NEXT_PAGE_ATTEMPTS = 3
+NEXT_PAGE_TIMEOUT_MS = 15000
+NEXT_PAGE_SETTLE_MS = 8000
+
 _LIST_SIGNATURE_JS = """
 (listSelector) => {
   const items = listSelector ? document.querySelectorAll(listSelector) : [];
@@ -128,8 +133,13 @@ async def extract(
                 await _filter_bankeauctions_state(page, "Tamil Nadu", "24")
 
         if spec.detail and spec.detail.resume_batches:
-            for _ in range(1, start_page):
+            for number in range(1, start_page):
                 if not await _go_next(page, spec.pagination.next_selector, spec.list_selector, using_login):
+                    next_button = await page.query_selector(spec.pagination.next_selector)
+                    if next_button and not await next_button.evaluate(_DISABLED_JS):
+                        # The site still offers a next page: this was a failed move, not the end.
+                        # Fail the run so the next one retries the same batch.
+                        raise ScrapeError(f"Could not move from page {number} to page {number + 1}. Try the run again.")
                     site["bankeauctions_next_page"] = 1
                     return [], ["Reached the end of the results. The next batch starts on page one."], site, await page.context.storage_state()
 
@@ -303,6 +313,9 @@ async def _collect_pages(page, spec, using_login, warnings, progress) -> tuple[l
         if pg.type == "next_button":
             moved = await _go_next(page, pg.next_selector, list_sel, using_login)
             if not moved:
+                next_button = await page.query_selector(pg.next_selector)
+                if next_button and not await next_button.evaluate(_DISABLED_JS):
+                    warnings.append(f"Could not open page {number}; the site did not respond to Next")
                 break
         elif pg.type == "url_pattern":
             load = await browser.open(page, pg.url_pattern.replace("{page}", str(number)))
@@ -338,16 +351,33 @@ async def _go_next(page: Page, selector: str, list_sel: str | None, using_login:
         load = await browser.open(page, href)
         await _check_page(page, load, using_login)
         return True
-    # A button that loads the next page with JavaScript: click and watch for change
-    before = await page.evaluate(_LIST_SIGNATURE_JS, list_sel)
-    await el.click()
-    try:
-        await page.wait_for_function(
-            f"(before) => {{ const s = ({_LIST_SIGNATURE_JS})({_js_str(list_sel)}); return s !== null && s !== before; }}",
-            arg=before,
-            timeout=15000,
-        )
-    except PlaywrightTimeoutError:
+    # A button that loads the next page with JavaScript: click and watch for change.
+    # Tables such as DataTables ignore clicks while they are still loading, so wait for the
+    # page to settle first and click again if nothing changed. A retry is skipped when the
+    # earlier click landed late, so a slow page is never advanced twice.
+    changed = (
+        f"(before) => {{ const s = ({_LIST_SIGNATURE_JS})({_js_str(list_sel)}); return s !== null && s !== before; }}"
+    )
+    before = None
+    for _attempt in range(NEXT_PAGE_ATTEMPTS):
+        try:
+            await page.wait_for_load_state("networkidle", timeout=NEXT_PAGE_SETTLE_MS)
+        except PlaywrightTimeoutError:
+            pass
+        if before is None:
+            before = await page.evaluate(_LIST_SIGNATURE_JS, list_sel)
+        elif await page.evaluate(changed, before):
+            break
+        el = await page.query_selector(selector)
+        if not el or await el.evaluate(_DISABLED_JS):
+            return False
+        await el.click()
+        try:
+            await page.wait_for_function(changed, arg=before, timeout=NEXT_PAGE_TIMEOUT_MS)
+            break
+        except PlaywrightTimeoutError:
+            continue
+    else:
         return False
     try:
         await page.wait_for_load_state("networkidle", timeout=5000)
